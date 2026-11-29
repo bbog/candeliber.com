@@ -90,25 +90,62 @@ function yearFromPath(path) {
 }
 
 // data.js always carries exactly three full years (previous, current, next), so
-// those are the only year pages that ever exist to link between. Each page links
-// to the other two, never to itself.
+// those are the only year pages that ever exist to link between. A year page links
+// to the other two, never to itself; home (ownYear = null) links to all three,
+// including the current year's page. Anchors spell out "Zile libere YYYY" so the
+// link text itself describes the target page.
 function buildYearLinks(currentYear, ownYear) {
     const links = [currentYear - 1, currentYear, currentYear + 1]
         .filter((year) => year !== ownYear)
-        .map((year) => `<a href="/zile-libere-${year}/">${year}</a>`);
-    return `Vezi și ${links.join(' sau ')}.`;
+        .map((year) => `<a href="/zile-libere-${year}/">Zile libere ${year}</a>`);
+    const list = links.length > 1
+        ? `${links.slice(0, -1).join(', ')} sau ${links[links.length - 1]}`
+        : links.join('');
+    return `Vezi și: ${list}.`;
+}
+
+// Title/OG title/description per page type. Home targets the live "next day off"
+// query; year pages target "zile libere YYYY" and say what the page actually has
+// (no countdown there). Past years read in the past tense.
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+function buildMeta({ isYearPage, year, currentYear, stats }) {
+    const total = plural(stats.total, 'zi liberă', 'zile libere');
+    const weekdays = `${stats.weekdayCount} în cursul săptămânii`;
+    const minivacations = plural(stats.longWeekends, 'minivacanță', 'minivacanțe');
+    if (!isYearPage) {
+        return {
+            title: `Când e următoarea zi liberă? Zile libere ${year} | Când e liber?`,
+            ogTitle: `Când e următoarea zi liberă? Zile libere ${year}`,
+            description: `Numărătoare inversă live până la următoarea zi liberă legală din România. ` +
+                `Lista completă a zilelor libere din ${year}: ${total} (${weekdays}) și ${minivacations}.`
+        };
+    }
+    if (year < currentYear) {
+        return {
+            title: `Zile libere ${year} în România: lista sărbătorilor legale | Când e liber?`,
+            ogTitle: `Zile libere ${year} în România: lista sărbătorilor legale`,
+            description: `Toate zilele libere legale din ${year} în România: au fost ${total} ` +
+                `(${weekdays}) și ${minivacations} (weekend-uri prelungite).`
+        };
+    }
+    return {
+        title: `Zile libere ${year} în România: calendar și minivacanțe | Când e liber?`,
+        ogTitle: `Zile libere ${year} în România: calendar și minivacanțe`,
+        description: `Calendarul complet al zilelor libere legale din ${year} în România: ${total} ` +
+            `(${weekdays}) și ${minivacations} (weekend-uri prelungite).`
+    };
 }
 
 // Generates the title/description/stats sentence/table/JSON-LD for a given HTML
 // entry from js/data.js at build time, so index.html and the per-year pages can
 // never drift out of sync with the holiday list the way the hand-typed stats did.
 //
-// Canonical strategy (owner's call): the *current* year's page canonicalizes to
-// home, since its content is the same as home's - but the previous and next year's
-// pages are genuinely distinct content, so they canonicalize to themselves and stay
-// in the sitemap (see vite-plugins/sitemap.js, which excludes the current-year page
-// for the same reason). This is derived from Data.currentYear, not hardcoded, so it
-// flips automatically the moment the annual update bumps currentYear.
+// Canonical strategy: every page is self-canonical, permanently. Each year has one
+// stable URL (/zile-libere-YYYY/) that keeps its ranking signals from one year to the
+// next, instead of the current year's page canonicalizing to home and then flipping
+// back when the annual update bumps currentYear. Home has its own target (the live
+// "next day off" countdown) and links to all three year pages.
 export function seoContent() {
     return {
         name: 'candeliber-seo-content',
@@ -118,23 +155,22 @@ export function seoContent() {
                 const pageYear = yearFromPath(ctx.path);
                 const isYearPage = pageYear !== null;
                 const year = isYearPage ? pageYear : Data.currentYear;
-                const isCurrentYearPage = isYearPage && year === Data.currentYear;
 
-                const ogUrl = isYearPage ? `${SITE_URL}/zile-libere-${year}/` : `${SITE_URL}/`;
-                const canonicalUrl = isCurrentYearPage ? `${SITE_URL}/` : ogUrl;
+                const canonicalUrl = isYearPage ? `${SITE_URL}/zile-libere-${year}/` : `${SITE_URL}/`;
 
-                const title = `Zile libere ${year} – Când e următoarea zi liberă? | Când e liber?`;
-                const ogTitle = `Zile libere ${year} – Când avem liber?`;
-                const description = `Câte zile libere sunt în ${year} în România? Vezi câte mai sunt ` +
-                    `până la următoarea sărbătoare legală, câte cad în weekend și lista completă a ` +
-                    `zilelor libere din ${year}.`;
                 const h1 = `Zile libere ${year} în România`;
                 const heading = `Lista completă a zilelor libere din ${year}`;
 
                 const yearHollidays = getYearHollidays(Data, year);
+                const { title, ogTitle, description } = buildMeta({
+                    isYearPage,
+                    year,
+                    currentYear: Data.currentYear,
+                    stats: computeYearStats(yearHollidays, year)
+                });
                 const displayHollidays = isYearPage ? yearHollidays : getDisplayHollidays(Data);
                 const tableRows = buildTableRows(displayHollidays, { baseYear: year, suffixOtherYears: !isYearPage });
-                const yearLinks = buildYearLinks(Data.currentYear, year);
+                const yearLinks = buildYearLinks(Data.currentYear, isYearPage ? year : null);
                 // ISO dates for index.html's pre-paint work/fun script: the same two lists
                 // DateUtil.getHolliday checks (this and next year - "today" can't be in the past one).
                 const hollidayDates = JSON.stringify(

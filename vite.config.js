@@ -22,9 +22,14 @@ export default defineConfig({
   },
   plugins: [
     seoContent(),
-    // The current year's page canonicalizes to home (see vite-plugins/seo-content.js),
-    // so it's excluded here - the sitemap should list only self-canonical URLs.
-    sitemap(['/', `/zile-libere-${Data.currentYear - 1}/`, `/zile-libere-${Data.currentYear + 1}/`]),
+    // Every page is self-canonical (see vite-plugins/seo-content.js), so all of them
+    // are listed.
+    sitemap([
+        '/',
+        `/zile-libere-${Data.currentYear - 1}/`,
+        `/zile-libere-${Data.currentYear}/`,
+        `/zile-libere-${Data.currentYear + 1}/`
+    ]),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: '.',
