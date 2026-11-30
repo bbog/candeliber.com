@@ -19,28 +19,31 @@ export function getDayIndex(dateStr) {
     return parseDMY(dateStr).getUTCDay();
 }
 
-// Data.hollidays_past/hollidays/hollidays_future each hold exactly one full year
-// (previous/current/next - see js/data.js), so picking the right one for a given
-// year is a straight lookup rather than a chronological-order/position assumption.
+// Every year that has holiday data, oldest first.
+export function getYears(data) {
+    return Object.keys(data.hollidays).map(Number).sort((a, b) => a - b);
+}
+
+// One year's full list, or null if there is no data for that year. It must never fall
+// back to another year, or an unknown URL would show the wrong year's holidays.
 export function getYearHollidays(data, year) {
-    if (year === data.currentYear - 1) {
-        return data.hollidays_past;
-    }
-    if (year === data.currentYear + 1) {
-        return data.hollidays_future;
-    }
-    return data.hollidays;
+    return Object.hasOwn(data.hollidays, year) ? data.hollidays[year] : null;
+}
+
+// `year` and the next one: the only lists "today" or the next holiday can be in while
+// `year` is the current year. A year without data adds nothing.
+export function getUpcomingHollidays(data, year) {
+    return [year, year + 1].flatMap((listYear) => getYearHollidays(data, listYear) ?? []);
 }
 
 // The home page shows the current year's full list plus next year's Jan 1-2, so the
 // countdown/table stay useful across the New Year's transition without pulling in
 // a whole extra year's worth of rows.
-export function getDisplayHollidays(data) {
-    const nextJanFirstTwo = data.hollidays_future.filter((holliday) => {
+export function getDisplayHollidays(data, year) {
+    return getUpcomingHollidays(data, year).filter((holliday) => {
         const [day, month] = holliday.date.split('/').map(Number);
-        return month === 1 && day <= 2;
+        return getYear(holliday.date) === year || (month === 1 && day <= 2);
     });
-    return [...data.hollidays, ...nextJanFirstTwo];
 }
 
 export function formatHollidayDate(dateStr, months, days) {

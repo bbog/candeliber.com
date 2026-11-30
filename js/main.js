@@ -1,7 +1,7 @@
 //! version : 0.1.0
 //! license : MIT, authors : Bogdan BUCUR, candeliber.com
 import { Data } from './data.js';
-import { toIsoDate } from './holiday-stats.js';
+import { getUpcomingHollidays, toIsoDate } from './holiday-stats.js';
 
 var Util = {
 
@@ -44,9 +44,8 @@ var DateUtil = {
 
     getNearestHolliday: function () {
 
-        // hollidays_past never contains a future date, so it's skipped here - only
-        // the current and next year's lists can hold the next upcoming holliday.
-        var upcoming_hollidays = Data.hollidays.concat(Data.hollidays_future),
+        // Only the current and next year's lists can hold the next upcoming holliday.
+        var upcoming_hollidays = getUpcomingHollidays(Data, Data.currentYear),
             nearest_holliday = DateUtil.getNearestUpcomingHolliday(upcoming_hollidays);
 
         return nearest_holliday;
@@ -118,7 +117,7 @@ var DateUtil = {
     // from this or next year's list - the only two lists that can ever contain "today".
     getHolliday: function (date) {
 
-        var relevant_hollidays = Data.hollidays.concat(Data.hollidays_future),
+        var relevant_hollidays = getUpcomingHollidays(Data, Data.currentYear),
             iso_date = DateUtil.getLocalIsoDate(date);
 
         return relevant_hollidays.find(function (holliday) {

@@ -1,14 +1,15 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { SITE_URL } from '../lib/page-content.js';
 
-const SITE_URL = 'https://candeliber.com';
-
-// Overwrites the copy of public/sitemap.xml already in dist/ once the build is
-// done, so lastmod always reflects the actual build date instead of going stale.
+// Overwrites the copy of public/sitemap.xml already in dist/ once the build has
+// written its files, so lastmod always reflects the actual build date instead of going
+// stale. Not closeBundle: that also runs after a failed build, when dist/ may not
+// exist, and its own error would hide the real one.
 export function sitemap(urls) {
     return {
         name: 'candeliber-sitemap',
-        closeBundle() {
+        writeBundle() {
             const lastmod = new Date().toISOString().slice(0, 10);
             const urlEntries = urls
                 .map((path) => `  <url>\n    <loc>${SITE_URL}${path}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`)

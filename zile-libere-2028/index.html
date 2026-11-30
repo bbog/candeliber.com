@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <title>__TITLE__</title>
+  <link rel="canonical" href="__CANONICAL_URL__">
+  <meta name="description" content="__DESCRIPTION__">
+  <meta property="og:title" content="__OG_TITLE__">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="__OG_URL__">
+  <meta property="og:image" content="https://candeliber.com/img/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ro_RO">
+  <meta property="og:description" content="__DESCRIPTION__">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="__OG_TITLE__">
+  <meta name="twitter:description" content="__DESCRIPTION__">
+  <meta name="twitter:image" content="https://candeliber.com/img/og-image.png">
+  <script type="application/ld+json">__JSON_LD__</script>
+
+  <link rel="icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/icon/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/img/icon/apple-icon-180x180.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/css/style.css">
+
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+  __SCENE_WORK__
+
+  <div class="wrapper">
+    <a class="site-header" href="/">
+      <span class="wordmark">Când e liber?</span>
+    </a>
+
+    <h1 class="headline loose">__H1__</h1>
+
+    <p class="stats loose">__STATS__</p>
+
+    <h2 class="loose">__HEADING__</h2>
+
+    <div class="legend">
+      <span class="legend__item"><span class="dot dot--weekday"></span>pică în cursul săptămânii :)</span>
+      <span class="legend__item"><span class="dot dot--weekend"></span>pică în weekend :(</span>
+    </div>
+
+    <div class="days-list-panel">
+      <table cellpadding="0" cellspacing="0" class="days-list" id="days-list">
+        <thead class="visually-hidden">
+          <tr>
+            <th scope="col"></th>
+            <th scope="col">Data</th>
+            <th scope="col">Sărbătoare</th>
+          </tr>
+        </thead>
+        <tbody>
+          __TABLE_ROWS__
+        </tbody>
+      </table>
+    </div>
+
+    <p class="year-links loose">__YEAR_LINKS__</p>
+
+    <footer class="loose">
+      <span>Realizat de <a href="https://bogdanbucur.eu" title="Bogdan Bucur">Bogdan BUCUR</a></span>
+    </footer>
+  </div>
+
+  <!-- Google tag (gtag.js), loaded after window load so it doesn't compete for bandwidth during initial render -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-CB9D33P7GX');
+
+    window.addEventListener('load', function () {
+      var script = document.createElement('script');
+      script.async = true;
+      script.src = 'https://www.googletagmanager.com/gtag/js?id=G-CB9D33P7GX';
+      document.head.appendChild(script);
+    });
+  </script>
+</body>
+</html>
