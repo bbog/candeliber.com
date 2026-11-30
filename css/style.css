@@ -75,6 +75,11 @@ a:hover {
 	opacity: 0.75;
 }
 
+/* Wins over display values set by classes (e.g. .countdown's grid). */
+[hidden] {
+	display: none !important;
+}
+
 .visually-hidden {
 	position: absolute;
 	width: 1px;

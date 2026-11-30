@@ -26,8 +26,8 @@ into the `*.html` / `js/` / `css/` files and get rebuilt.
   pure CSS (no background photos).
 - `js/holiday-stats.js` has the pure date/stat helpers, shared between the Vite build (Node) and
   the browser.
-- `js/romania-date.js` has the shared date logic, always in Romanian time (`Europe/Bucharest`). The
-  browser code doesn't use it yet.
+- `js/romania-date.js` has the shared date logic, always in Romanian time (`Europe/Bucharest`),
+  whatever the visitor's time zone is.
 - `lib/page-content.js` builds the SEO content (title, meta, JSON-LD, stats, table rows) from
   `js/data.js`. `vite-plugins/seo-content.js` adds it to the pages at build time, and
   `vite-plugins/sitemap.js` writes the sitemap.

@@ -35,13 +35,19 @@
 </head>
 <body>
   <!-- Sets the work/fun state before first paint, so weekend/holiday visitors don't see the
-       office scene flash before js/main.js (deferred module) loads. main.js re-applies the same
-       check and owns the state from then on (badge, midnight rollover). -->
+       office scene flash before js/main.js (deferred module) loads. It uses the Romanian date,
+       like js/romania-date.js, which it can't import without waiting for it to load. main.js
+       re-applies the same check and owns the state from then on (badge, midnight rollover).
+       tests/pre-paint.test.mjs checks that the two agree. -->
   <script>
     (function (now, fun_dates) {
-      var pad = function (n) { return (n < 10 ? '0' : '') + n; },
-          today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()),
-          day = now.getDay();
+      var parts = {};
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Europe/Bucharest', calendar: 'gregory', numberingSystem: 'latn',
+        year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(now).forEach(function (part) { parts[part.type] = part.value; });
+      var today = parts.year + '-' + parts.month + '-' + parts.day,
+          day = new Date(today).getUTCDay();
       document.body.dataset.state = (day === 0 || day === 6 || fun_dates.indexOf(today) !== -1) ? 'fun' : 'work';
     })(new Date(), __HOLLIDAY_DATES__);
   </script>
@@ -54,12 +60,12 @@
       <span class="badge" id="state_badge" aria-live="polite"></span>
     </header>
 
-    <p class="headline loose">
+    <p class="headline loose" id="headline">
       Următoarea zi liberă este pe data de <strong id="holliday_date"></strong>
       <span class="headline__name">(<span id="holliday_name"></span>)</span> și pică într-o zi de <strong id="holliday_day"></strong>.
     </p>
 
-    <div class="countdown">
+    <div class="countdown" id="countdown">
       <div class="countdown__hero">
         <div class="countdown__eyebrow">Mai sunt</div>
         <div class="countdown__days">
