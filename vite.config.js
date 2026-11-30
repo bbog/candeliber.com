@@ -35,7 +35,10 @@ export default defineConfig({
       srcDir: '.',
       filename: 'sw.js',
       injectRegister: false,
-      manifest: false
+      manifest: false,
+      // The temporary sw.js has no precache list. Remove this line when offline
+      // support comes back.
+      injectManifest: { injectionPoint: undefined }
     })
   ]
 });
