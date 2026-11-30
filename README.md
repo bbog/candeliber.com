@@ -4,19 +4,22 @@ Sursa site-ului [Când e liber?](https://candeliber.com) — a live countdown to
 public holiday, a work/fun status badge, and the full list of that year's holidays, plus
 dedicated per-year pages (`/zile-libere-YYYY/`) for SEO.
 
-No backend — it's a static, multi-page site built with [Vite](https://vitejs.dev).
+The pages are built with [Vite](https://vitejs.dev). A small Node server with no npm packages fills
+in what depends on the date (today, tomorrow and the next 7 days), always in Romanian time. The same
+build also creates a static version, which is the fallback.
 
 ## Getting started
 
 ```bash
 npm install       # installs Vite + vite-plugin-pwa (devDependencies only)
 npx vite           # dev server
-npx vite build     # builds all the HTML entries into dist/
-npx vite preview   # serves the dist/ build locally
+npx vite build     # builds dist/ (public files) and dist-server/ (the Node server)
+npx vite preview   # serves the build locally, with the server's pages
+npm start          # runs only the built server, without the CSS/JS files
 npm test           # checks the holiday stats and runs tests/
 ```
 
-`dist/` is a build artifact (gitignored) — it's never hand-edited or committed; source changes go
+`dist/` and `dist-server/` are build artifacts (gitignored) — they're never hand-edited or committed; source changes go
 into the `*.html` / `js/` / `css/` files and get rebuilt.
 
 ## How it works
@@ -28,8 +31,10 @@ into the `*.html` / `js/` / `css/` files and get rebuilt.
   the browser.
 - `js/romania-date.js` has the shared date logic, always in Romanian time (`Europe/Bucharest`),
   whatever the visitor's time zone is.
+- `js/day-content.js` has the text that depends on the day, shared by the server and the browser.
+- `server/` is the Node server. Always deploy `dist/` and `dist-server/` from the same build.
 - `lib/page-content.js` builds the SEO content (title, meta, JSON-LD, stats, table rows) from
-  `js/data.js`. `vite-plugins/seo-content.js` adds it to the pages at build time, and
-  `vite-plugins/sitemap.js` writes the sitemap.
+  `js/data.js`. `vite-plugins/seo-content.js` uses it to build the static pages and saves the
+  server's templates. `vite-plugins/sitemap.js` writes the static sitemap.
 - `js/main.js` drives the live countdown and page behavior in the browser.
 

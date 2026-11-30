@@ -6,9 +6,9 @@ import { Data } from '../js/data.js';
 import { addDays, getDayStart, getDayStatus, getToday } from '../js/romania-date.js';
 import { buildPageTokens, renderTemplate } from '../lib/page-content.js';
 
-// index.html's pre-paint script can't import romania-date.js, so it has its own copy of
+// The static home page's pre-paint script can't import romania-date.js, so it has its own copy of
 // the check. This runs that script as it is in the page and compares the two.
-const template = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const template = readFileSync(new URL('../partials/pre-paint.html', import.meta.url), 'utf8');
 const { currentYear } = Data;
 const html = renderTemplate(template, buildPageTokens(Data, { pageYear: null, currentYear }));
 const source = html.match(/<script>\s*(\(function \(now, fun_dates\)[\s\S]*?)<\/script>/)?.[1];
@@ -35,7 +35,7 @@ after(() => {
 
 for (const timeZone of ['Europe/Bucharest', 'America/Los_Angeles', 'Pacific/Auckland']) {
     test(`the pre-paint theme matches the shared date logic (system time zone ${timeZone})`, () => {
-        assert.ok(source, 'pre-paint script not found in index.html');
+        assert.ok(source, 'script not found in partials/pre-paint.html');
         process.env.TZ = timeZone;
         const script = new vm.Script(source);
 

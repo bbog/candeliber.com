@@ -1,0 +1,17 @@
+<!-- Sets the work/fun state before first paint, so weekend/holiday visitors don't see the
+       office scene flash before js/main.js (deferred module) loads. It uses the Romanian date,
+       like js/romania-date.js, which it can't import without waiting for it to load. main.js
+       re-applies the same check and owns the state from then on (badge, midnight rollover).
+       tests/pre-paint.test.mjs checks that the two agree. -->
+  <script>
+    (function (now, fun_dates) {
+      var parts = {};
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Europe/Bucharest', calendar: 'gregory', numberingSystem: 'latn',
+        year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(now).forEach(function (part) { parts[part.type] = part.value; });
+      var today = parts.year + '-' + parts.month + '-' + parts.day,
+          day = new Date(today).getUTCDay();
+      document.body.dataset.state = (day === 0 || day === 6 || fun_dates.indexOf(today) !== -1) ? 'fun' : 'work';
+    })(new Date(), __HOLLIDAY_DATES__);
+  </script>

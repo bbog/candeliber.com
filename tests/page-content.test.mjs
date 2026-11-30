@@ -7,7 +7,7 @@ import { buildPageTokens, getPagePaths, renderTemplate } from '../lib/page-conte
 
 const years = getYears(Data);
 const readTemplate = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const layout = { SCENE_WORK: '', SCENE_FUN: '', VERSION: '1.0.0' };
+const layout = { SCENE_WORK: '', SCENE_FUN: '', VERSION: '1.0.0', PRE_PAINT: '' };
 
 test('every template is filled in completely', () => {
     const pages = [['index.html', null], ['404.html', null], ...years.map((year) => [`zile-libere-${year}/index.html`, year])];
@@ -57,4 +57,8 @@ test('the sitemap lists home and every year', () => {
 
 test('values are inserted as they are and unknown placeholders are kept', () => {
     assert.equal(renderTemplate('__A__ __OG_A__ __B__', { A: '$& __B__', OG_A: 'og' }), '$& __B__ og __B__');
+});
+
+test('contentUpdated is a real date', () => {
+    assert.equal(new Date(Data.contentUpdated).toISOString().slice(0, 10), Data.contentUpdated);
 });

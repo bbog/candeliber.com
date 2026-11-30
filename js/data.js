@@ -4,6 +4,10 @@ export const Data = {
     // Shared code takes the year as an argument, so a server can pass today's year.
     currentYear: 2026,
 
+    // When the pages' content last changed (holidays, texts or templates), for the
+    // sitemap's lastmod. Change it with the content, not on every deploy.
+    contentUpdated: '2026-11-30',
+
     // One full list per year, in date order. Years must be consecutive, and each one
     // needs its own zile-libere-YYYY/index.html (npm test checks both). Old years stay,
     // so their pages stay online. Read a year through getYearHollidays, which returns
@@ -292,13 +296,14 @@ export const Data = {
 
     localization: {
         days: ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'],
+        shortDays: ['Dum', 'Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm'],
         months: [
             'Ianuarie', 'Februarie', 'Martie', 'Aprilie', 'Mai', 'Iunie',
             'Iulie', 'August', 'Septembrie', 'Octombrie', 'Noiembrie', 'Decembrie'
         ]
     },
 
-    // The header badge labels, picked by ViewUtil.setStateBadge: a work day, a
+    // The header badge labels, picked by getBadge in day-content.js: a work day, a
     // holiday (`{name}` is replaced with today's holiday name; this wins over the
     // weekend label when a holiday falls on a weekend), or a plain weekend.
     messages: {

@@ -33,44 +33,28 @@
 
   <meta name="viewport" content="width=device-width,initial-scale=1">
 </head>
-<body>
-  <!-- Sets the work/fun state before first paint, so weekend/holiday visitors don't see the
-       office scene flash before js/main.js (deferred module) loads. It uses the Romanian date,
-       like js/romania-date.js, which it can't import without waiting for it to load. main.js
-       re-applies the same check and owns the state from then on (badge, midnight rollover).
-       tests/pre-paint.test.mjs checks that the two agree. -->
-  <script>
-    (function (now, fun_dates) {
-      var parts = {};
-      new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Europe/Bucharest', calendar: 'gregory', numberingSystem: 'latn',
-        year: 'numeric', month: '2-digit', day: '2-digit'
-      }).formatToParts(now).forEach(function (part) { parts[part.type] = part.value; });
-      var today = parts.year + '-' + parts.month + '-' + parts.day,
-          day = new Date(today).getUTCDay();
-      document.body.dataset.state = (day === 0 || day === 6 || fun_dates.indexOf(today) !== -1) ? 'fun' : 'work';
-    })(new Date(), __HOLLIDAY_DATES__);
-  </script>
+<body data-state="__STATE__">
+  __PRE_PAINT__
   __SCENE_WORK__
   __SCENE_FUN__
 
   <div class="wrapper">
     <header class="site-header">
       <h1 class="wordmark">Când e liber?</h1>
-      <span class="badge" id="state_badge" aria-live="polite"></span>
+      <span class="badge" id="state_badge" aria-live="polite">__BADGE__</span>
     </header>
 
-    <p class="headline loose" id="headline">
-      Următoarea zi liberă este pe data de <strong id="holliday_date"></strong>
-      <span class="headline__name">(<span id="holliday_name"></span>)</span> și pică într-o zi de <strong id="holliday_day"></strong>.
+    <p class="headline loose" id="headline" __NEXT_HIDDEN__>
+      Următoarea zi liberă este pe data de <strong id="holliday_date">__NEXT_DATE__</strong>
+      <span class="headline__name">(<span id="holliday_name">__NEXT_NAME__</span>)</span> și pică într-o zi de <strong id="holliday_day">__NEXT_DAY__</strong>.
     </p>
 
-    <div class="countdown" id="countdown">
+    <div class="countdown" id="countdown" __NEXT_HIDDEN__>
       <div class="countdown__hero">
         <div class="countdown__eyebrow">Mai sunt</div>
         <div class="countdown__days">
-          <span class="countdown__days-value" id="countdown_days">0</span>
-          <span class="countdown__days-label" id="countdown_days_label">zile</span>
+          <span class="countdown__days-value" id="countdown_days">__COUNTDOWN_DAYS__</span>
+          <span class="countdown__days-label" id="countdown_days_label">__COUNTDOWN_DAYS_LABEL__</span>
         </div>
       </div>
       <div class="countdown__side">
@@ -90,6 +74,8 @@
         </div>
       </div>
     </div>
+
+    __DAY_ANSWER__
 
     <p class="stats loose">__STATS__</p>
 

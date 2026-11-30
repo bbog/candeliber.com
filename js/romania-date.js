@@ -94,19 +94,24 @@ export function getNextHolliday(data, isoDate) {
     }
 }
 
+// The full days between today and `targetIsoDate`, not counting either of them.
+export function getFullDaysLeft(today, targetIsoDate) {
+    return Math.max(0, getDaysBetween(today, targetIsoDate) - 1);
+}
+
 // Time left until a Romanian calendar day starts: the full days after today, plus the
 // time left today. `days` therefore changes only at Romanian midnight, so it always
 // matches HTML cached until then. On the 25-hour day, `hours` starts at 24.
 export function getCountdown(now, targetIsoDate) {
-    const daysUntil = getDaysBetween(getToday(now), targetIsoDate);
-    if (daysUntil <= 0) {
+    const today = getToday(now);
+    if (targetIsoDate <= today) {
         return { days: 0, hours: 0, minutes: 0, seconds: 0 };
     }
 
     // Minus 1 ms so that exactly midnight shows 23:59:59, not 24:00:00.
     const secondsLeft = Math.floor((getNextMidnight(now) - now - 1) / 1000);
     return {
-        days: daysUntil - 1,
+        days: getFullDaysLeft(today, targetIsoDate),
         hours: Math.floor(secondsLeft / 3600),
         minutes: Math.floor((secondsLeft % 3600) / 60),
         seconds: secondsLeft % 60

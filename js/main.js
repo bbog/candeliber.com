@@ -1,8 +1,8 @@
 //! version : 0.1.0
 //! license : MIT, authors : Bogdan BUCUR, candeliber.com
 import { Data } from './data.js';
-import { getDayIndex, toIsoDate } from './holiday-stats.js';
-import { getCountdown, getDayStatus, getNextHolliday, getToday } from './romania-date.js';
+import { buildDayAnswer, getDayContent, pluralize } from './day-content.js';
+import { getCountdown, getToday } from './romania-date.js';
 
 var Util = {
 
@@ -22,29 +22,14 @@ var Util = {
     },
 
 
-    // Romanian singular vs. plural unit label ("1 oră" / "2 ore").
-    pluralize: function (value, singular, plural) {
-        return value === 1 ? singular : plural;
-    }
-};
+    // Leaves the element alone if the text is already right (e.g. from the server), so
+    // screen readers don't announce it again.
+    setText: function (element, text) {
 
-
-// All dates come from romania-date.js, so they're Romanian dates wherever the visitor is.
-// Don't use local Date getters (getDate, getDay...) here: those use the visitor's time zone.
-var DateUtil = {
-
-
-    // "30 Noiembrie", same format as the holidays table's date column.
-    formatHollidayDate: function (date_str) {
-
-        var parts = date_str.split('/');
-
-        return Number(parts[0]) + ' ' + Data.localization.months[Number(parts[1]) - 1];
-    },
-
-
-    getDayNameFromDate: function (date_str) {
-        return Data.localization.days[getDayIndex(date_str)];
+        text = String(text);
+        if (element.textContent !== text) {
+            element.textContent = text;
+        }
     }
 };
 
@@ -54,6 +39,9 @@ var View = (function () {
     var body = document.body;
 
     var state_badge = Util.get('state_badge');
+
+    // Only in pages from the server: the static fallback doesn't have it.
+    var day_answer = Util.get('day_answer');
 
     var headline  = Util.get('headline'),
         countdown = Util.get('countdown');
@@ -77,6 +65,7 @@ var View = (function () {
     return {
         body: body,
         state_badge: state_badge,
+        day_answer: day_answer,
         headline: headline,
         countdown: countdown,
         holliday_date: holliday_date,
@@ -100,13 +89,18 @@ var ViewUtil = {
     /**
      * Updates everything that depends on the day. `today` is the Romanian date
      * (YYYY-MM-DD), read once by the caller so all the parts show the same day.
+     * All dates come from romania-date.js and day-content.js. Don't use local Date
+     * getters (getDate, getDay...): those use the visitor's time zone.
      */
     updateDay: function (today) {
 
-        ViewUtil.today = today;
-        ViewUtil.nearest_holliday = getNextHolliday(Data, today);
+        var content = getDayContent(Data, today);
 
-        ViewUtil.setStateBadge();
+        ViewUtil.today = today;
+        ViewUtil.next = content.next;
+
+        ViewUtil.setStateBadge(content);
+        ViewUtil.setDayAnswer();
         ViewUtil.setNearestHolliday();
         ViewUtil.updateHollidaysList();
     },
@@ -118,26 +112,30 @@ var ViewUtil = {
      * If there is no data for this year, it hides the badge and keeps the theme
      * rather than guess.
      */
-    setStateBadge: function () {
+    setStateBadge: function (content) {
 
-        var status = getDayStatus(Data, ViewUtil.today),
-            label;
-
-        View.state_badge.hidden = !status;
-        if (!status) {
+        View.state_badge.hidden = !content.state;
+        if (!content.state) {
             return;
         }
 
-        if (status.holliday) {
-            label = Data.messages.holliday_state.replace('{name}', status.holliday.name);
-        } else if (status.isFree) {
-            label = Data.messages.weekend_state;
-        } else {
-            label = Data.messages.work_state;
+        View.body.dataset.state = content.state;
+        Util.setText(View.state_badge, content.badge);
+    },
+
+
+    /**
+     * Updates the Azi/Mâine block, unless the server already sent it for today.
+     */
+    setDayAnswer: function () {
+
+        if (!View.day_answer || View.day_answer.dataset.date === ViewUtil.today) {
+            return;
         }
 
-        View.body.dataset.state = status.isFree ? 'fun' : 'work';
-        View.state_badge.textContent = label;
+        View.day_answer.innerHTML = buildDayAnswer(Data, ViewUtil.today);
+        View.day_answer.hidden = !View.day_answer.innerHTML;
+        View.day_answer.dataset.date = ViewUtil.today;
     },
 
 
@@ -148,17 +146,17 @@ var ViewUtil = {
      */
     setNearestHolliday: function () {
 
-        var holliday = ViewUtil.nearest_holliday;
+        var next = ViewUtil.next;
 
-        View.headline.hidden = !holliday;
-        View.countdown.hidden = !holliday;
-        if (!holliday) {
+        View.headline.hidden = !next;
+        View.countdown.hidden = !next;
+        if (!next) {
             return;
         }
 
-        View.holliday_date.innerHTML = DateUtil.formatHollidayDate(holliday.date);
-        View.holliday_name.innerHTML = holliday.name;
-        View.holliday_day.innerHTML  = DateUtil.getDayNameFromDate(holliday.date);
+        Util.setText(View.holliday_date, next.date);
+        Util.setText(View.holliday_name, next.name);
+        Util.setText(View.holliday_day, next.day);
     },
 
 
@@ -176,8 +174,8 @@ var ViewUtil = {
             ViewUtil.updateDay(today);
         }
 
-        if (ViewUtil.nearest_holliday) {
-            ViewUtil.setCountdown(getCountdown(now, toIsoDate(ViewUtil.nearest_holliday.date)));
+        if (ViewUtil.next) {
+            ViewUtil.setCountdown(getCountdown(now, ViewUtil.next.isoDate));
         }
     },
 
@@ -189,10 +187,10 @@ var ViewUtil = {
         View.countdown_minutes.textContent = Util.getDoubleDigitsFromValue(left.minutes);
         View.countdown_seconds.textContent = Util.getDoubleDigitsFromValue(left.seconds);
 
-        View.countdown_days_label.textContent    = Util.pluralize(left.days, 'zi', 'zile');
-        View.countdown_hours_label.textContent   = Util.pluralize(left.hours, 'oră', 'ore');
-        View.countdown_minutes_label.textContent = Util.pluralize(left.minutes, 'minut', 'minute');
-        View.countdown_seconds_label.textContent = Util.pluralize(left.seconds, 'secundă', 'secunde');
+        View.countdown_days_label.textContent    = pluralize(left.days, 'zi', 'zile');
+        View.countdown_hours_label.textContent   = pluralize(left.hours, 'oră', 'ore');
+        View.countdown_minutes_label.textContent = pluralize(left.minutes, 'minut', 'minute');
+        View.countdown_seconds_label.textContent = pluralize(left.seconds, 'secundă', 'secunde');
     },
 
 
@@ -201,12 +199,13 @@ var ViewUtil = {
      * next holiday, tagged "Urmează", and today's holiday, if any, tagged "Azi").
      * Rows are matched by their build-time data-date (ISO), not by position, since
      * month separator rows sit between them. Each month separator takes the past
-     * look when the first holiday under it is past.
+     * look when the first holiday under it is past. buildTableRows in
+     * lib/page-content.js does the same on the server: keep them in sync.
      */
     updateHollidaysList: function () {
 
         var today = ViewUtil.today,
-            next_date = ViewUtil.nearest_holliday && toIsoDate(ViewUtil.nearest_holliday.date),
+            next_date = ViewUtil.next && ViewUtil.next.isoDate,
             holliday_rows = View.hollidays_list_table.querySelectorAll('tr.days-list__holliday');
 
         holliday_rows.forEach(function (holliday_row) {

@@ -218,6 +218,43 @@ body[data-state="fun"] .scene--fun {
 	display: none;
 }
 
+/* Azi/Mâine answers and the next 7 days (pages from the server only). */
+.day-answer {
+	max-width: 680px;
+	margin: 0 0 28px;
+}
+
+.day-answer__line {
+	font-size: clamp(17px, 2.4vw, 21px);
+	line-height: 1.35;
+	margin: 0 0 4px;
+}
+
+.day-answer__line strong {
+	font-weight: 800;
+}
+
+.week {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	list-style: none;
+	margin: 12px 0 0;
+	padding: 0;
+	font-size: 14px;
+	font-weight: 700;
+}
+
+.week__day {
+	padding: 4px 10px;
+	border: 1px solid var(--row-border);
+	border-radius: 999px;
+}
+
+.week__day--free {
+	background: var(--next-row-bg);
+}
+
 .headline {
 	font-family: 'Bricolage Grotesque', sans-serif;
 	font-size: clamp(20px, 3.75vw, 38px);
@@ -365,29 +402,63 @@ p.year-links a {
 	font-size: clamp(28px, 5vw, 42px);
 }
 
-/* On phones the 1.7fr/1fr split leaves the minutes/seconds boxes too narrow for
-   their labels, so the hero goes full width with hours/minutes/seconds in a row. */
+/* On phones, days/hours/minutes/seconds are four equal boxes in one row. The wrappers
+   use display: contents, so all four boxes are items of the .countdown grid. */
 @media (max-width: 560px) {
 	.countdown {
-		grid-template-columns: minmax(0, 1fr);
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 8px;
 	}
 
-	.countdown__side {
-		grid-template-rows: none;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-	}
-
+	.countdown__side,
 	.countdown__pair {
 		display: contents;
 	}
 
+	.countdown__hero,
 	.countdown__box,
 	.countdown__box--hours {
-		padding: 14px 12px;
+		align-items: center;
+		justify-content: center;
+		gap: 4px;
+		padding: 14px 4px;
+		border-radius: 16px;
 	}
 
+	/* "Mai sunt" doesn't fit in a small box, so only screen readers get it. */
+	.countdown__eyebrow {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+
+	.countdown__days {
+		flex-direction: column;
+		flex-wrap: nowrap;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.countdown__days-value,
+	.countdown__value,
 	.countdown__box--hours .countdown__value {
-		font-size: clamp(24px, 4.4vw, 36px);
+		font-size: clamp(26px, 8vw, 36px);
+		font-weight: 700;
+		letter-spacing: normal;
+	}
+
+	.countdown__days-label,
+	.countdown__label {
+		font-family: inherit;
+		font-size: clamp(10px, 3vw, 12px);
+		font-weight: 800;
+		letter-spacing: 0.02em;
+		line-height: 1.4;
+		text-transform: uppercase;
+		opacity: 0.7;
 	}
 }
 

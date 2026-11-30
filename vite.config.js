@@ -4,7 +4,6 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { Data } from './js/data.js';
 import { getYears } from './js/holiday-stats.js';
-import { getPagePaths } from './lib/page-content.js';
 import { seoContent } from './vite-plugins/seo-content.js';
 import { sitemap } from './vite-plugins/sitemap.js';
 
@@ -27,9 +26,7 @@ export default defineConfig({
   },
   plugins: [
     seoContent(),
-    // Every page is self-canonical (see lib/page-content.js), so all of them
-    // are listed.
-    sitemap(getPagePaths(Data)),
+    sitemap(),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: '.',
