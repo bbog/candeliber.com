@@ -3,5 +3,8 @@ node_modules/*
 *.md
 dist/
 dist-server/
+release/
+# Server-specific, and this repo is public (deploy/*.md is covered by *.md)
+*.conf
 design_handoff_candeliber_redesign
 *.DS_Store

@@ -1,0 +1,170 @@
+#!/bin/bash
+# Deploys candeliber.com. Install as /usr/local/sbin/candeliber-deploy, run as root.
+#
+#   candeliber-deploy <archive.tar.gz>   check, install and switch to a new release
+#   candeliber-deploy --rollback [name]  switch to the previous (or the named) release
+#   candeliber-deploy --list             list the releases
+#
+# /srv/candeliber/
+#   releases/<name>/{dist,dist-server}   one folder per deploy; the newest 5 are kept
+#   current -> releases/<name>           what nginx and Node use
+#   shared/assets/                       every release's CSS/JS. Never deleted, because
+#                                        pages cached by browsers still need old files
+#
+# If the new release doesn't work, it switches back to the one before.
+set -euo pipefail
+umask 022
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+BASE=/srv/candeliber
+SOCKET=/run/candeliber/web.sock
+KEEP=5
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+current_release() { if [[ -L $BASE/current ]]; then basename "$(readlink "$BASE/current")"; fi; }
+# Release names are dates, so sorting by name sorts by age.
+list_releases() { find "$BASE/releases" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' -printf '%f\n' | sort; }
+
+switch_to() {
+    # Replaces the link in one step, so there is never a moment without one.
+    ln -sfn "releases/$1" "$BASE/.current.new"
+    mv -T "$BASE/.current.new" "$BASE/current"
+}
+
+# Clears old failures first: after too many, systemd refuses to start the service.
+restart_server() {
+    systemctl reset-failed candeliber.socket candeliber.service 2>/dev/null || true
+    systemctl start candeliber.socket && systemctl restart candeliber.service
+}
+
+# Asks Node directly, not nginx, which would hide a failure behind the static page.
+# Home must answer for today in Romania and load this release's JavaScript.
+is_healthy() {
+    local release=$1 script page today
+    script=$(grep -oE '/assets/main-[A-Za-z0-9_-]+\.js' "$BASE/releases/$release/dist-server/templates/index.html" | head -n 1) || return 1
+    for _ in {1..10}; do
+        today=$(TZ=Europe/Bucharest date +%F)
+        if page=$(curl -fsS --max-time 2 --unix-socket "$SOCKET" http://localhost/ 2>/dev/null) &&
+            [[ $page == *"data-date=\"$today\""* && $page == *"$script"* ]]; then
+            return 0
+        fi
+        sleep 0.5
+    done
+    return 1
+}
+
+activate() {
+    local release=$1 previous
+    previous=$(current_release)
+    switch_to "$release"
+    if restart_server && is_healthy "$release"; then
+        echo "OK: $release is live${previous:+ (before: $previous)}"
+        return 0
+    fi
+
+    echo "ERROR: $release doesn't work. Logs: journalctl -u candeliber.service -n 50" >&2
+    if [[ -n $previous && $previous != "$release" ]]; then
+        switch_to "$previous"
+        if restart_server && is_healthy "$previous"; then
+            echo "Switched back to $previous, which works." >&2
+        else
+            echo "Switched back to $previous, but Node doesn't work there either. nginx uses its static pages." >&2
+        fi
+    else
+        echo "There is no earlier release to switch back to." >&2
+    fi
+    return 1
+}
+
+check_release() {
+    local dir=$1 file asset
+    [[ -z $(find "$dir" ! -type f ! -type d -print -quit) ]] || die "the archive contains links or special files"
+    for file in dist/index.html dist/404.html dist/sw.js dist/sitemap.xml dist-server/package.json \
+        dist-server/server/index.js dist-server/templates/index.html dist-server/templates/404.html; do
+        [[ -s $dir/$file ]] || die "the archive doesn't contain $file"
+    done
+    # Both folders must come from the same build.
+    while read -r asset; do
+        [[ -f $dir/dist$asset ]] || die "a page needs $asset, which isn't in dist/"
+    done < <(grep -rhoE --include='*.html' '/assets/[A-Za-z0-9_.-]+' "$dir/dist" "$dir/dist-server/templates" | sort -u)
+}
+
+install_assets() {
+    local dir=$1 file target
+    mkdir -p "$BASE/shared/assets"
+    for file in "$dir"/dist/assets/*; do
+        target=$BASE/shared/assets/$(basename "$file")
+        if [[ -e $target ]]; then
+            cmp -s "$file" "$target" || die "$(basename "$file") already exists with different content"
+        else
+            cp "$file" "$target.tmp" && mv "$target.tmp" "$target"
+        fi
+    done
+}
+
+remove_old_releases() {
+    local current release
+    current=$(current_release)
+    while read -r release; do
+        if [[ $release != "$current" ]]; then
+            rm -rf -- "${BASE:?}/releases/$release"
+        fi
+    done < <(list_releases | head -n "-$KEEP")
+}
+
+deploy() {
+    local archive=$1 release bad
+    [[ -f $archive ]] || die "$archive doesn't exist"
+    # Also catches incomplete uploads.
+    gzip -t "$archive" 2>/dev/null || die "the archive is damaged or the upload didn't finish"
+    bad=$(tar -tzf "$archive" | grep -vE '^(dist|dist-server)/' || true)
+    [[ -z $bad ]] || die "unexpected files in the archive: $(head -n 3 <<<"$bad" | tr '\n' ' ')"
+    if tar -tzf "$archive" | grep -qE '(^|/)\.\.(/|$)'; then die "the archive contains unsafe paths"; fi
+
+    release=$(date -u +%Y%m%d-%H%M%S)
+    [[ ! -e $BASE/releases/$release ]] || die "$release already exists, try again"
+    # Not "local": the cleanup below runs after this function ends.
+    staging=$(mktemp -d "$BASE/releases/.new-XXXXXX")
+    trap 'rm -rf -- "$staging"' EXIT
+    tar -xzf "$archive" -C "$staging" --no-same-owner --no-same-permissions
+    check_release "$staging"
+    chmod -R u=rwX,go=rX "$staging"
+
+    # Assets first, so they are there before any page needs them.
+    install_assets "$staging"
+    mv -T "$staging" "$BASE/releases/$release"
+    if ! activate "$release"; then
+        # Deleted, so a later --rollback can't choose it.
+        if [[ $(current_release) != "$release" ]]; then
+            rm -rf -- "${BASE:?}/releases/$release"
+            echo "Removed $release." >&2
+        fi
+        exit 1
+    fi
+    remove_old_releases
+}
+
+rollback() {
+    local release=${1:-} current
+    current=$(current_release)
+    if [[ -z $release ]]; then
+        release=$(list_releases | awk -v current="$current" '$0 < current' | tail -n 1)
+        [[ -n $release ]] || die "there is no release before ${current:-the first one}"
+    fi
+    [[ $release =~ ^[0-9]{8}-[0-9]{6}$ && -d $BASE/releases/$release ]] || die "there is no release named $release"
+    activate "$release"
+}
+
+[[ $EUID -eq 0 ]] || die "run this as root (with sudo)"
+mkdir -p "$BASE/releases"
+exec 9>"$BASE/.lock"
+flock -n 9 || die "another deploy is running"
+
+case "${1:-}" in
+    --list) list_releases | while read -r name; do
+        if [[ $name == "$(current_release)" ]]; then echo "$name (current)"; else echo "$name"; fi
+    done ;;
+    --rollback) rollback "${2:-}" ;;
+    ''|-*) die "usage: candeliber-deploy <archive.tar.gz> | --rollback [name] | --list" ;;
+    *) deploy "$1" ;;
+esac

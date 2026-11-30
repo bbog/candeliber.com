@@ -16,6 +16,7 @@ npx vite           # dev server
 npx vite build     # builds dist/ (public files) and dist-server/ (the Node server)
 npx vite preview   # serves the build locally, with the server's pages
 npm start          # runs only the built server, without the CSS/JS files
+npm run release    # tests, builds and packs both folders into release/*.tar.gz for a deploy
 npm test           # checks the holiday stats and runs tests/
 ```
 
@@ -33,6 +34,8 @@ into the `*.html` / `js/` / `css/` files and get rebuilt.
   whatever the visitor's time zone is.
 - `js/day-content.js` has the text that depends on the day, shared by the server and the browser.
 - `server/` is the Node server. Always deploy `dist/` and `dist-server/` from the same build.
+- `deploy/` has the systemd files and `candeliber-deploy`, the script that installs a release on the
+  server, checks it and switches back if it doesn't work.
 - `lib/page-content.js` builds the SEO content (title, meta, JSON-LD, stats, table rows) from
   `js/data.js`. `vite-plugins/seo-content.js` uses it to build the static pages and saves the
   server's templates. `vite-plugins/sitemap.js` writes the static sitemap.

@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node dist-server/server/index.js",
+    "release": "npm test && vite build && node scripts/package-release.mjs",
     "test": "node scripts/verify-holiday-stats.mjs && node --test \"tests/*.test.mjs\""
   },
   "repository": {

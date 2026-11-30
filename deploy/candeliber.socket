@@ -1,0 +1,15 @@
+# /etc/systemd/system/candeliber.socket
+# systemd opens this socket and keeps it open while the service restarts, so requests
+# wait for the new version. Only root and nginx's group can connect.
+# Stop it to turn Node off: nginx then uses the static pages.
+[Unit]
+Description=candeliber.com socket
+
+[Socket]
+ListenStream=/run/candeliber/web.sock
+SocketUser=root
+SocketGroup=www-data
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target
