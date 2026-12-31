@@ -1,7 +1,7 @@
 //! version : 0.1.0
 //! license : MIT, authors : Bogdan BUCUR, candeliber.com
 import { Data } from './data.js';
-import { buildDayAnswer, getDayContent, pluralize } from './day-content.js';
+import { buildDayAnswer, getDayContent, getRowMark, pluralize } from './day-content.js';
 import { getCountdown, getToday } from './romania-date.js';
 
 var Util = {
@@ -199,8 +199,8 @@ var ViewUtil = {
      * next holiday, tagged "Urmează", and today's holiday, if any, tagged "Azi").
      * Rows are matched by their build-time data-date (ISO), not by position, since
      * month separator rows sit between them. Each month separator takes the past
-     * look when the first holiday under it is past. buildTableRows in
-     * lib/page-content.js does the same on the server: keep them in sync.
+     * look when the first holiday under it is past. The marks come from
+     * getRowMark, which buildTableRows in lib/page-content.js uses too.
      */
     updateHollidaysList: function () {
 
@@ -210,29 +210,26 @@ var ViewUtil = {
 
         holliday_rows.forEach(function (holliday_row) {
 
-            var date = holliday_row.dataset.date,
-                is_past = date < today,
-                is_today = date === today,
-                is_next = date === next_date,
+            var mark = getRowMark(holliday_row.dataset.date, today, next_date),
                 name_cell = holliday_row.querySelector('.days-list__name-cell'),
                 old_tag = name_cell.querySelector('.tag'),
                 month_row = holliday_row.previousElementSibling;
 
-            holliday_row.classList.toggle('days-list__holliday--past', is_past);
-            holliday_row.classList.toggle('days-list__holliday--current', is_today || is_next);
+            holliday_row.classList.toggle('days-list__holliday--past', mark.isPast);
+            holliday_row.classList.toggle('days-list__holliday--current', mark.isCurrent);
 
             if (month_row && month_row.classList.contains('days-list__month')) {
-                month_row.classList.toggle('days-list__month--past', is_past);
+                month_row.classList.toggle('days-list__month--past', mark.isPast);
             }
 
             if (old_tag) {
                 old_tag.remove();
             }
 
-            if (is_today || is_next) {
+            if (mark.tag) {
                 var tag = document.createElement('span');
                 tag.className = 'tag';
-                tag.textContent = is_today ? 'Azi' : 'Urmează';
+                tag.textContent = mark.tag;
                 name_cell.appendChild(tag);
             }
         });

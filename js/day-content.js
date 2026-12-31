@@ -49,6 +49,20 @@ export function getDayContent(data, today) {
     };
 }
 
+// How a holidays table row is marked: past, today's holiday ("Azi") or the next one
+// ("Urmează"). The server uses it to build the rows and main.js to update them at
+// midnight, so both mark the same rows. `today` and `nextDate` are YYYY-MM-DD, or null
+// when unknown (the static build has neither), and then nothing is marked.
+export function getRowMark(isoDate, today, nextDate) {
+    const isToday = today !== null && isoDate === today;
+    const isNext = nextDate != null && isoDate === nextDate;
+    return {
+        isPast: today !== null && isoDate < today,
+        isCurrent: isToday || isNext,
+        tag: isToday ? 'Azi' : isNext ? 'Urmează' : null
+    };
+}
+
 function buildAnswerLine(data, label, status) {
     let answer = '<strong>zi lucrătoare</strong>';
     if (status.holliday) {

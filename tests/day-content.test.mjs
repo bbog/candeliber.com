@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildDayAnswer, getDayContent } from '../js/day-content.js';
+import { buildDayAnswer, getDayContent, getRowMark } from '../js/day-content.js';
 import { fixedData as Data } from './fixed-data.mjs';
 
 const getText = (html) => html.replace(/<\/(p|li)>/g, '\n').replace(/<[^>]+>/g, '').trim().split('\n');
@@ -55,4 +55,20 @@ test('the badge, theme, next holiday and days left', () => {
     assert.deepEqual(getDayContent(Data, '2029-01-01'), {
         state: null, badge: null, next: null, days: 0, daysLabel: 'zile'
     });
+});
+
+test('table rows are marked past, today ("Azi") or next ("Urmează")', () => {
+    const today = '2026-12-01';
+    const next = '2026-12-25';
+    assert.deepEqual(getRowMark('2026-11-30', today, next), { isPast: true, isCurrent: false, tag: null });
+    assert.deepEqual(getRowMark('2026-12-01', today, next), { isPast: false, isCurrent: true, tag: 'Azi' });
+    assert.deepEqual(getRowMark('2026-12-25', today, next), { isPast: false, isCurrent: true, tag: 'Urmează' });
+    assert.deepEqual(getRowMark('2026-12-26', today, next), { isPast: false, isCurrent: false, tag: null });
+});
+
+test('without today or a next holiday, rows are not marked', () => {
+    const unmarked = { isPast: false, isCurrent: false, tag: null };
+    assert.deepEqual(getRowMark('2026-12-01', null, null), unmarked);
+    assert.deepEqual(getRowMark('2026-12-01', '2026-11-30', null), unmarked);
+    assert.deepEqual(getRowMark('2026-12-01', '2026-11-30', undefined), unmarked);
 });
