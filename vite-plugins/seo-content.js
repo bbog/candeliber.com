@@ -29,11 +29,12 @@ function requireTokens(tokens, path) {
     return tokens;
 }
 
-// The static page: no "today", so the pre-paint script picks home's theme.
-function renderStatic(template, path) {
+// The static page: no "today", so the pre-paint script picks home's theme. Home shows
+// `staticYear`, the year the build is for (see vite.config.js).
+function renderStatic(template, path, staticYear) {
     const tokens = requireTokens(buildPageTokens(Data, {
         pageYear: yearFromPath(path),
-        currentYear: Data.currentYear
+        currentYear: staticYear
     }), path);
     return renderTemplate(template, { ...tokens, PRE_PAINT: renderTemplate(readPartial('pre-paint.html'), tokens) });
 }
@@ -72,7 +73,7 @@ const isServerPath = (path) => path === '/' || path === '/sitemap.xml' || /^\/zi
 // 2. After Vite adds the final CSS/JS URLs, it keeps the page as the server's template
 //    and fills in the rest for the static page. Both therefore load the same files, as
 //    long as dist/ and dist-server/ are deployed from the same build.
-export function seoContent() {
+export function seoContent({ staticYear }) {
     const templates = new Map();
     return [
         {
@@ -95,7 +96,7 @@ export function seoContent() {
                         return renderLive(html, ctx.path);
                     }
                     templates.set(ctx.path, renderTemplate(html, { PRE_PAINT: '' }));
-                    return renderStatic(html, ctx.path);
+                    return renderStatic(html, ctx.path, staticYear);
                 }
             },
             writeBundle() {

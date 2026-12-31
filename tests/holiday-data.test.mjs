@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { Data } from '../js/data.js';
 import { getDisplayHollidays, getUpcomingHollidays, getYearHollidays, getYears, toIsoDate } from '../js/holiday-stats.js';
 import { addDays } from '../js/romania-date.js';
+import { getStaticYear } from '../lib/page-content.js';
 
 const years = getYears(Data);
 
@@ -19,10 +20,14 @@ function getOrthodoxEaster(year) {
     return new Date(Date.UTC(year, Math.floor(n / 31) - 1, (n % 31) + 1 + 13)).toISOString().slice(0, 10);
 }
 
-test('years are consecutive and include the current year and the next', () => {
+test('years are consecutive', () => {
     assert.deepEqual(years, years.map((_, index) => years[0] + index));
-    assert.ok(years.includes(Data.currentYear));
-    assert.ok(years.includes(Data.currentYear + 1));
+});
+
+// Depends on the calendar on purpose: like the build, it fails from 1 January until the
+// data has the next year, so a release can't ship a static fallback that's out of date.
+test('the data has this year and the next, so the static pages can be built', () => {
+    assert.doesNotThrow(() => getStaticYear(Data, new Date()));
 });
 
 test('each list has only real, unique dates from its own year, in order', () => {

@@ -1,9 +1,5 @@
 export const Data = {
 
-    // The year the static build's home page is built for. Bump it every January.
-    // Shared code takes the year as an argument, so a server can pass today's year.
-    currentYear: 2026,
-
     // When the pages' content last changed (holidays, texts or templates), for the
     // sitemap's lastmod. Change it with the content, not on every deploy.
     contentUpdated: '2026-11-30',

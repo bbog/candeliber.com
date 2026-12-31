@@ -4,10 +4,16 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { Data } from './js/data.js';
 import { getYears } from './js/holiday-stats.js';
+import { getStaticYear } from './lib/page-content.js';
 import { seoContent } from './vite-plugins/seo-content.js';
 import { sitemap } from './vite-plugins/sitemap.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
+
+// The static pages and sitemap are for the Romanian year when the build runs. Read once,
+// so they all agree even if a build spans midnight on 31 December. Fails if this year or
+// the next has no data.
+const staticYear = getStaticYear(Data, new Date());
 
 // One entry per year in js/data.js. The build fails if a year's page is missing.
 const yearPages = Object.fromEntries(
@@ -25,8 +31,8 @@ export default defineConfig({
     }
   },
   plugins: [
-    seoContent(),
-    sitemap(),
+    seoContent({ staticYear }),
+    sitemap({ staticYear }),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: '.',

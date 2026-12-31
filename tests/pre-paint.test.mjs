@@ -4,12 +4,13 @@ import { after, test } from 'node:test';
 import vm from 'node:vm';
 import { Data } from '../js/data.js';
 import { addDays, getDayStart, getDayStatus, getToday } from '../js/romania-date.js';
-import { buildPageTokens, renderTemplate } from '../lib/page-content.js';
+import { buildPageTokens, getStaticYear, renderTemplate } from '../lib/page-content.js';
 
 // The static home page's pre-paint script can't import romania-date.js, so it has its own copy of
 // the check. This runs that script as it is in the page and compares the two.
 const template = readFileSync(new URL('../partials/pre-paint.html', import.meta.url), 'utf8');
-const { currentYear } = Data;
+// The year a build made now is for, like the static page the build makes.
+const currentYear = getStaticYear(Data, new Date());
 const html = renderTemplate(template, buildPageTokens(Data, { pageYear: null, currentYear }));
 const source = html.match(/<script>\s*(\(function \(now, fun_dates\)[\s\S]*?)<\/script>/)?.[1];
 
