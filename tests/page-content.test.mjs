@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Data } from '../js/data.js';
 import { getYears } from '../js/holiday-stats.js';
-import { buildPageTokens, getPagePaths, renderTemplate } from '../lib/page-content.js';
+import { buildLivePageTokens, buildPageTokens, getPagePaths, renderTemplate } from '../lib/page-content.js';
 
 const years = getYears(Data);
 const readTemplate = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -44,6 +44,20 @@ test('home follows the year it is given, not Data.currentYear', () => {
 
     const pastYear = buildPageTokens(Data, { pageYear: 2026, currentYear: 2027 });
     assert.match(pastYear.DESCRIPTION, /au fost/);
+});
+
+test('without JavaScript, only the static home hides its empty headline and countdown', () => {
+    const noJsStyle = '<noscript><style>#headline,#countdown{display:none}</style></noscript>';
+    const staticHome = buildPageTokens(Data, { pageYear: null, currentYear: Data.currentYear });
+    assert.equal(staticHome.NEXT_DATE, '');
+    assert.equal(staticHome.NO_JS_STYLE, noJsStyle);
+
+    const liveHome = buildLivePageTokens(Data, { pageYear: null, today: `${Data.currentYear}-03-02` });
+    assert.notEqual(liveHome.NEXT_DATE, '');
+    assert.equal(liveHome.NO_JS_STYLE, '');
+
+    const yearPage = buildPageTokens(Data, { pageYear: Data.currentYear, currentYear: Data.currentYear });
+    assert.equal(yearPage.NO_JS_STYLE, undefined);
 });
 
 test('an unknown year has no content', () => {
