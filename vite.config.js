@@ -1,7 +1,6 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import { VitePWA } from 'vite-plugin-pwa';
 import { Data } from './js/data.js';
 import { getYears } from './js/holiday-stats.js';
 import { getStaticYear } from './lib/page-content.js';
@@ -32,16 +31,6 @@ export default defineConfig({
   },
   plugins: [
     seoContent({ staticYear }),
-    sitemap({ staticYear }),
-    VitePWA({
-      strategies: 'injectManifest',
-      srcDir: '.',
-      filename: 'sw.js',
-      injectRegister: false,
-      manifest: false,
-      // The temporary sw.js has no precache list. Remove this line when offline
-      // support comes back.
-      injectManifest: { injectionPoint: undefined }
-    })
+    sitemap({ staticYear })
   ]
 });

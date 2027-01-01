@@ -22,8 +22,6 @@
   },
   "homepage": "https://github.com/bbog/candeliber.com#readme",
   "devDependencies": {
-    "vite": "^8.4.4",
-    "vite-plugin-pwa": "^1.3.0",
-    "workbox-precaching": "^7.4.1"
+    "vite": "^8.4.4"
   }
 }

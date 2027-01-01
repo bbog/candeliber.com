@@ -11,7 +11,7 @@ build also creates a static version, which is the fallback.
 ## Getting started
 
 ```bash
-npm install       # installs Vite + vite-plugin-pwa (devDependencies only)
+npm install       # installs Vite (the only devDependency)
 npx vite           # dev server
 npx vite build     # builds dist/ (public files) and dist-server/ (the Node server)
 npx vite preview   # serves the build locally, with the server's pages
